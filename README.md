@@ -1,6 +1,6 @@
 # math-paper-cn
 
-TRAE Work 技能，面向中文数学建模竞赛的全自动工作流，覆盖从项目初始化、数据分析、建模推导、代码实现、顶刊级可视化到 LaTeX 论文交付的完整链路。
+面向中文数学建模竞赛的全自动工作流，兼容 Codex、Claude Code、OpenCode、TRAE Work 等 AI 编程工具，覆盖从项目初始化、数据分析、建模推导、代码实现、顶刊级可视化到 LaTeX 论文交付的完整链路。
 
 ## 定位
 
@@ -126,17 +126,23 @@ math-paper-cn/
 
 ### 安装
 
-将本仓库完整复制到 TRAE Work 技能目录：
+将本仓库完整复制到本地：
+
+```bash
+git clone https://github.com/LKQ667/math-paper-cn.git
+```
+
+对于 TRAE Work 用户，可直接复制到技能目录：
 
 - Windows：`%USERPROFILE%\.trae-cn\skills\math-paper-cn`
 - macOS：`~/.trae-cn/skills/math-paper-cn`
 
 ### 触发
 
-当用户需要完整的数学建模竞赛论文交付时，TRAE Work 会自动加载本技能。也可手动调用：
+在支持 AGENT.md 的 AI 编程工具（Codex、Claude Code、OpenCode、TRAE Work 等）中打开项目目录，工具会自动加载本工作流。也可手动调用：
 
 ```
-用 math-paper-cn 技能完成这个赛题
+用 math-paper-cn 跑这个赛题
 ```
 
 ### 运行门禁检查
@@ -155,4 +161,4 @@ python scripts/checks/run_all_checks.py --project /path/to/project
 
 ## 许可
 
-本技能仅供 TRAE Work 用户学习与使用。
+本工作流仅供学习与使用。
