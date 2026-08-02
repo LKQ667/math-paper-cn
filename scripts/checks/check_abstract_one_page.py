@@ -11,14 +11,14 @@ from common import project_arg, read_text, write_report
 
 
 LABEL = "\\label{abstract:end}"
+MIN_ABSTRACT_CHARS = 800
+TARGET_ABSTRACT_CHARS = (850, 1050)
 FORCED_BREAK_RE = re.compile(r"\\(?:newpage|clearpage|pagebreak|vfill)\b")
 VSPACE_RE = re.compile(r"\\vspace\*?\s*\{([^}]*)\}")
 
 
 def abstract_block(text: str) -> str:
     start = text.find("{\\sectiontitlefont 摘要}")
-    if start == -1:
-        start = text.find("摘要")
     end = text.find(LABEL)
     if start == -1 or end == -1 or end < start:
         return ""
@@ -64,47 +64,61 @@ def is_large_vspace(value: str) -> bool:
     return amount > limits[unit]
 
 
-def main() -> int:
-    parser = project_arg("检查摘要限制在第一页并尽量写满")
-    args = parser.parse_args()
-    project = Path(args.project).resolve()
-    tex_path = project / "论文" / "main.tex"
-    aux_path = project / "论文" / "main.aux"
+def validate_abstract(text: str, aux_text: str | None) -> tuple[list[str], dict]:
     errors: list[str] = []
-
-    if not tex_path.exists():
-        errors.append(f"缺少论文主文件: {tex_path}")
-        return write_report(False, "check_abstract_one_page", errors, args.output)
-
-    text = read_text(tex_path)
-    if LABEL not in text:
-        errors.append("摘要关键词后缺少页码检查标记 `\\label{abstract:end}`。")
+    if text.count(LABEL) != 1:
+        errors.append(f"论文主文件必须且只能包含 1 个摘要结束标记，当前为 {text.count(LABEL)} 个。")
     block = abstract_block(text)
+    length = text_length(block) if block else 0
+    details = {
+        "effective_chars": length,
+        "minimum_chars": MIN_ABSTRACT_CHARS,
+        "target_chars": list(TARGET_ABSTRACT_CHARS),
+        "end_page": None,
+    }
     if not block:
         errors.append("未找到摘要区域或摘要结束标记。")
     else:
+        if "关键词" not in block or block.rfind("关键词") > block.rfind(LABEL):
+            errors.append("摘要结束标记必须放在关键词之后，确保摘要与关键词都限制在第一页。")
         for line_no, line in enumerate(block.splitlines(), 1):
             if FORCED_BREAK_RE.search(line):
                 errors.append(f"摘要区域第 {line_no} 行存在强制分页或填充命令。")
             for match in VSPACE_RE.finditer(line):
                 if is_large_vspace(match.group(1)):
                     errors.append(f"摘要区域第 {line_no} 行存在过大的 vspace: {match.group(0)}")
-        length = text_length(block)
-        if length < 700:
-            errors.append(f"摘要有效文字约 {length} 字，未接近写满第一页；建议 800-1000 字。")
-        if length > 1100:
-            errors.append(f"摘要有效文字约 {length} 字，可能超过一页；建议 800-1000 字。")
+        if length < MIN_ABSTRACT_CHARS:
+            errors.append(
+                f"摘要有效文字约 {length} 字，未达到尽量铺满第一页的最低要求 {MIN_ABSTRACT_CHARS} 字；"
+                f"建议控制在 {TARGET_ABSTRACT_CHARS[0]}-{TARGET_ABSTRACT_CHARS[1]} 字并重新编译。"
+            )
 
-    if aux_path.exists():
-        page = abstract_page_from_aux(read_text(aux_path))
+    if aux_text is None:
+        errors.append("缺少 `论文/main.aux`，无法确认摘要与关键词是否全部位于第一页；请重新编译 LaTeX。")
+    else:
+        page = abstract_page_from_aux(aux_text)
+        details["end_page"] = page
         if page is None:
             errors.append("`论文/main.aux` 中未找到 `abstract:end` 页码记录，请重新编译 LaTeX。")
         elif page != "1":
-            errors.append(f"摘要结束标记位于第 {page} 页，摘要必须限制在第一页内。")
-    else:
-        errors.append("缺少 `论文/main.aux`，无法确认摘要结束页码；请重新编译 LaTeX。")
+            errors.append(f"摘要或关键词结束标记位于第 {page} 页，必须压回第一页，禁止交付。")
+    return errors, details
 
-    return write_report(not errors, "check_abstract_one_page", errors, args.output)
+
+def main() -> int:
+    parser = project_arg("检查摘要限制在第一页并尽量写满")
+    args = parser.parse_args()
+    project = Path(args.project).resolve()
+    tex_path = project / "论文" / "main.tex"
+    aux_path = project / "论文" / "main.aux"
+    if not tex_path.exists():
+        errors = [f"缺少论文主文件: {tex_path}"]
+        return write_report(False, "check_abstract_one_page", errors, args.output)
+
+    text = read_text(tex_path)
+    aux_text = read_text(aux_path) if aux_path.exists() else None
+    errors, details = validate_abstract(text, aux_text)
+    return write_report(not errors, "check_abstract_one_page", errors, args.output, details)
 
 
 if __name__ == "__main__":

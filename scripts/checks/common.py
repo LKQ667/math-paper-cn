@@ -96,8 +96,24 @@ def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def write_report(ok: bool, check: str, errors: list[str], output: str | None = None) -> int:
+def write_report(
+    ok: bool,
+    check: str,
+    errors: list[str],
+    output: str | None = None,
+    details: dict[str, Any] | None = None,
+) -> int:
     report = {"check": check, "ok": ok, "errors": errors}
+    report["issues"] = [
+        {
+            "error_code": f"{check.upper()}_{index:03d}",
+            "message": error,
+            "repair_hint": repair_hint(error),
+        }
+        for index, error in enumerate(errors, 1)
+    ]
+    if details is not None:
+        report["details"] = details
     text = json.dumps(report, ensure_ascii=False, indent=2)
     if output:
         out = Path(output)
@@ -105,6 +121,18 @@ def write_report(ok: bool, check: str, errors: list[str], output: str | None = N
         out.write_text(text, encoding="utf-8")
     print(text)
     return 0 if ok else 1
+
+
+def repair_hint(error: str) -> str:
+    if "LaTeX" in error or "编译" in error or ".log" in error or ".aux" in error:
+        return "运行 LaTeX doctor/compile，按日志补齐宏包、字体或引用后重跑。"
+    if "缺少" in error or "不存在" in error:
+        return "创建或恢复所列必需产物，并依据当前阶段契约补齐真实内容。"
+    if "解析失败" in error or "格式" in error:
+        return "修正文件编码、语法或结构，使其符合对应 JSON/Markdown/LaTeX 契约。"
+    if "不一致" in error or "冲突" in error:
+        return "回到唯一结果源或锁定配置统一相关产物，禁止复制另一套数值。"
+    return "根据错误定位对应产物，做最小修复后重跑当前阶段门禁。"
 
 
 def final_results_path(project: Path) -> Path:

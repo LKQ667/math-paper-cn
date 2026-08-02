@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -34,12 +35,16 @@ class PaperEmphasisTests(unittest.TestCase):
             paper = Path(tmp) / "论文"
             paper.mkdir()
             (paper / "main.tex").write_text(tex, encoding="utf-8")
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
             return subprocess.run(
                 [sys.executable, str(SCRIPT), "--project", tmp],
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 capture_output=True,
                 check=False,
+                env=env,
             )
 
     def test_valid_selective_emphasis_passes(self) -> None:

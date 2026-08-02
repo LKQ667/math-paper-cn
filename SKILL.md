@@ -1,6 +1,6 @@
 ---
 name: math-paper-cn
-description: "Use when the user wants an end-to-end Chinese mathematical modeling workflow with Python data figures, project-locked Draw.io or AI non-data figures, and final LaTeX paper output."
+description: "Use when the user wants an end-to-end Chinese mathematical modeling workflow with Python data figures, project-locked Draw.io or AI non-data figures, automatic Windows LaTeX setup, step0-step5 hard gates, and final PDF/Word output."
 ---
 
 # math-paper-cn
@@ -29,7 +29,7 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 - 论文正文必须严格遵守内置模板主结构：一、问题重述，二、问题分析，三、模型假设，四、符号说明，五、模型建立与求解，六、敏感度分析，七、模型评价与改进，八、参考文献；正文禁止新增主章节，禁止把候选方法比较、体系结构、AI 痕迹检测、边界讨论、问题衔接、方法论启示、整体发现总结、数据-结果回扣、可复现性、运行顺序等作为独立 `\section`，相关技术内容只能并入“五、模型建立与求解”或放入 README、检查结果、附录说明。
 - 正文禁止出现内部文件路径和绝对路径；唯一例外是原理图、模型图、概念示意图提示词的相对路径，必须写成 `手绘图/*.md`，如项目已有 AI 绘图目录可写成 `AI绘图/*.md` 或 `ai绘图/*.md`。
 - 论文正文禁止出现实际字符 `•` 和 `☐`，不得使用项目符号或复选框式无序列表组织正文；如需列举，改写为连续论述、编号句或表格。
-- 摘要必须严格限制在第一页内，并尽量写满第一页；沿用模板标题、摘要、关键词排版，不另造普通 `abstract` 环境或第二套摘要样式。
+- 摘要与关键词必须全部位于第一页，关键词后的 `\label{abstract:end}` 编译页码必须为 1；摘要有效文字不得少于 800 字，建议 850–1050 字，在不跨页的前提下尽量铺满第一页。沿用模板排版，禁止另造摘要环境、缩小字号、压缩行距或用负间距规避门禁。
 - 正文引用必须使用与参考文献条目真实关联的引用命令，并在引用处显示为右上角数字角标；LaTeX 优先沿用模板已有上标引文命令，缺失时定义兼容模板的 `\supercite{key}`（内部调用 `\cite{key}`），禁止手写 `[1]`、手工编号或使用与文后条目失联的角标。连续引用按模板排序、压缩，编译后抽查角标位置、编号和文后条目一一对应。
 - 公式只给承担全文主链的少数关键式编号，例如核心机理、目标函数、关键约束、最终判据和直接支撑结论的公式；定义性补充、中间代换、重复指标与解释性推导使用无编号环境。多行但同属一个逻辑单元的公式整组只保留一个编号，编号必须唯一、连续并位于公式右侧；不得改动公式内容来迁就编号。
 - 摘要中每个“针对问题一/二/.../X”只加粗该标签短语，标签后的标点和正文不得随标签进入同一粗体命令；每问再选择性加粗首次出现的重要算法、核心模型和主要结论。“关键词”三个字及分号分隔的每个关键词必须分别加粗。正文只强调决定性模型、关键判据、核心数值结论或最终推荐中的短语，优先加粗结论核心，原则上不加粗完整句，禁止连续多句、整段或逐段机械加粗。中文粗体必须在编译成品中真实可见；内置模板统一使用 `\paperstrong{}` 切换黑体，用户模板若无等价命令则局部定义同名命令，禁止依赖宋体伪粗体或全局更换正文主字体。
@@ -40,6 +40,7 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 - 真实业务代码保持不变，论文附录仅使用 `scripts/prepare_appendix_code.py` 从真实 Python 脚本生成的等价净化副本；详细配置、局部变量改名边界和回归规则见 `references/appendix-code-prose-style.md`。原版与净化版未在同一环境运行通过，或结构化结果不一致时不得交付。
 - 论文标题、摘要至“七、模型评价与改进”的可见论述禁止使用“首先、其次、然后、接着”；正常论述中的 `（）`、`【】` 和裸 `[]` 每千字合计不超过 4 组。句式应自然变化，第一人称只在确有必要时少量使用，具体规则见 `references/appendix-code-prose-style.md`。
 - 本技能内置可跨电脑分发的 LaTeX 主模板 `assets/templates/main.tex`；论文内容组织、排版编译与最终交付默认以这个作为唯一主模板来源；除非用户明确要求切换模板，否则正文结构、标题层级、字号体系、摘要区、关键词、参考文献和附录都在该模板内适配，不另起炉灶。论文必须以所选主模板为基座做增量替换，禁止重新写一套普通 `article` 模板；默认不生成目录，禁止 `\tableofcontents`、`main.toc`、“目录”页、`\maketitle` 和普通 `abstract` 环境，并必须复用 `\titlefont`、`\sectiontitlefont`、`\keywordfont`、`\appendixtitlefont` 等模板命令。
+- 在 step0 运行 `scripts/latex/latex_runtime.py doctor --project <项目根目录>`。简体中文 Windows 10/11 缺少 XeLaTeX 时，自动在项目外、优先非 C 盘的 ASCII 路径准备用户级 TeX Live；不得只报告环境缺失而不尝试修复。安装、镜像、离线包、原字体与恢复规则见 `references/latex-bootstrap.md`。
 - 当信息不足时，先采用最合理假设继续推进并把假设点标记清楚；除非出现关键分歧，不要频繁追问，优先执行。
 
 ### 思考与论证纪律
@@ -77,14 +78,14 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 
 ## 执行顺序
 
-1. 先完成 step0，建立目录、AGENT.md、README.md，并优先查找与赛题相关性最高的权威文献。
-2. 再完成 step1，围绕真实数据做 EDA、清洗、可视化和问题重述。
-3. 然后进入 step2，逐问建立模型、推导公式、明确约束和目标；单问分析建模默认先输出主线骨架，再展开详细公式、比较与结果分析。
-4. 随后进入 step3，用 Python 实现算法、结果复现和高质量制图。
+1. 先完成 step0，建立目录、AGENT.md、README.md、项目状态与来源清单，自动准备并烟雾编译 LaTeX 环境，通过 step0 硬门禁后继续。
+2. 再完成 step1，围绕真实数据做 EDA、清洗、可视化和问题重述，通过 step1 硬门禁后继续。
+3. 然后进入 step2，逐问建立模型、推导公式、明确约束和目标；先输出主线骨架，再展开详细公式、比较与结果分析，通过 step2 硬门禁后继续。
+4. 随后进入 step3，用 Python 实现算法、结果复现和高质量制图，通过 step3 硬门禁后继续。
 5. 进入 step4 前，必须按项目锁定模式至少生成 1 张技术路线图或问题分析流程图，产物落入 `手绘图/` 并写入 `figures/manifest.json`。
 6. 在 step2 到 step4 之间生成 2–4 份概念类提示词；Draw.io 模式止于提示词，AI 模式逐份自动生图并回填，提示词和成图必须一一对应。
-7. 进入 step4，统一完成论文正文、摘要、图表入文、灵敏度分析和模型评价；论文写作默认区分“概念解释段”和“正式论证段”，关键定理、关键模型、关键算法必须说明作用与适用条件，并完成角标引文、选择性公式编号、重点加粗和自然文风审计。
-8. 最后进入 step5，以项目模板或技能内置模板 `assets/templates/main.tex` 为排版基座，完成参考文献、附录、LaTeX 编译、PDF/Word 导出、三轮自查和最终门禁。
+7. 进入 step4，统一完成论文正文、摘要、图表入文、灵敏度分析和模型评价；区分“概念解释段”和“正式论证段”，完成角标引文、选择性公式编号、重点加粗、自然文风审计和草稿编译，通过 step4 硬门禁后继续。
+8. 最后进入 step5，以项目模板或技能内置模板 `assets/templates/main.tex` 为排版基座，完成参考文献、附录、LaTeX 编译、PDF/Word 导出、三轮自查和全量回归门禁。
 
 ## 交付要求
 
@@ -108,9 +109,13 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 
 ## 交付门禁
 
-在进入最终交付前，必须运行 `scripts/checks/run_all_checks.py --project <项目根目录>`，并把输出保存到 `检查结果/check_report.json` 与 `检查结果/check_report.md`。任何失败项都必须先修正再继续，不得用口头说明替代检查通过。
+把当前 `SKILL.md` 所在目录记为 `<技能目录>`。创建项目根目录后、写入任何阶段产物前，第一条项目命令必须是 `python "<技能目录>/scripts/checks/run_stage_gate.py" --project "<项目根目录>" --init`；它会安装项目内固定启动器并初始化 `项目状态.json`。初始化失败立即停止，禁止自行仿写、复制或跳过门禁。
 
-轻量检查覆盖：唯一结果源、结果一致性、代码目录分区、摘要无公式、摘要一页约束、LaTeX log、图片 manifest、绘图模式锁定、Draw.io/AI 必需产物与 QA、Python 数据图规则、顶刊一区中文三维图可行性、技术路线图入文、Q 目录资产、模板与论文结构、正文页数和留白、附录代码、三轮自查、路径与环境清洁、数据来源和最终交付评分卡。
+初始化后只使用项目内入口：每完成一个阶段运行 `python "<项目根目录>/scripts/checks/run_stage_gate.py" --project "<项目根目录>" --stage stepN`。退出码非 0 时只允许修复失败项并重跑当前阶段；不得开始下一阶段、直接编译最终 PDF、伪造状态或用口头说明替代通过。运行器会校验前序报告、状态、输入指纹和启动器完整性。
+
+step5 运行全部注册检查并生成 `检查结果/check_report.json`、`check_report.md` 与 `delivery_attestation.json`。最终回复或交付文件前，必须再运行只读命令 `python "<项目根目录>/scripts/checks/verify_delivery.py" --project "<项目根目录>"`；仅当退出码为 0 且输出 `ok: true` 时才能声称完成。报告、凭证或项目状态缺失一律视为失败。
+
+门禁覆盖 LaTeX 环境、阶段契约、唯一结果源、结果一致性、代码目录分区、摘要、图片、绘图模式、Python 数据图、技术路线图、Q 目录、模板、论文结构、页数、留白、附录代码、三轮自查、路径、数据来源和最终交付评分卡。
 
 最终交付前必须完成三轮全链路自查，并写入 `检查结果/三轮自查.md`：第一轮检查内容与数据链，第二轮检查论文与版式链，第三轮检查代码与复现链；除既有检查外，第一轮必须复核自然衔接、句式长短变化、括号密度和第一人称必要性，第二轮必须确认模板摘要示例与实际论文通过文风门禁，第三轮必须确认真实源代码未修改、局部改名边界正确、注释与空行已清理、代码结构已复核且原版与净化版运行结果一致；三轮均确认通过后才允许给出最终交付结论。
 
@@ -119,5 +124,6 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 更细的分阶段规则见 `references/workflow.md`、`references/literature.md`、`references/visual-style.md`。
 Python 顶刊绘图决策树、配色导出规范和模板范式见 `references/py-chart-selection.md`、`references/py-palette-export.md`、`references/py-template-recipes.md`；学习材料索引见 `F:\Py-Nature skills\顶刊论文\学习索引.md`。
 跨电脑使用时所需的 LaTeX 主模板见 `assets/templates/main.tex`。
+Windows LaTeX 自动自举与恢复见 `references/latex-bootstrap.md`。
 全自动执行清单见 `references/auto-checklist.md`。
 双绘图选路、Draw.io 内置工具与 AI 成图契约见 `references/drawing-pipeline.md` 和 `scripts/drawing/drawio_pipeline.py`。
