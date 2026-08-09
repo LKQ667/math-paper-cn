@@ -179,8 +179,6 @@ def check_step5(project: Path, errors: list[str]) -> None:
     paper = project / "论文"
     if not list(paper.glob("*.pdf")):
         errors.append("step5 缺少最终 PDF")
-    if not list(paper.glob("*.docx")):
-        errors.append("step5 缺少最终 Word 文档")
 
 
 def main() -> int:

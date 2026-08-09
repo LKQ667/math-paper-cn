@@ -509,16 +509,28 @@ def main() -> int:
     project = Path(args.project).resolve()
     try:
         toolchain = discover(project)
-        if args.action in {"bootstrap", "doctor", "compile"} and not toolchain:
-            toolchain = bootstrap(project)
-        if not toolchain:
-            raise LatexRuntimeError("未发现可用 LaTeX；运行 bootstrap 或 doctor 自动准备")
+        if args.action == "probe":
+            if toolchain:
+                report = sanitized(toolchain)
+                report.update({"available": True, "deferred_install": False})
+            else:
+                report = {
+                    "ok": True,
+                    "available": False,
+                    "deferred_install": True,
+                    "install_stage": "step4_first_compile",
+                }
+        else:
+            if not toolchain:
+                toolchain = bootstrap(project)
+            if not toolchain:
+                raise LatexRuntimeError("未发现可用 LaTeX；运行 bootstrap 或 doctor 自动准备")
         if args.action == "compile":
             tex = Path(args.tex).resolve() if args.tex else project / "论文" / "main.tex"
             report = compile_tex(toolchain, tex)
         elif args.action == "doctor":
             report = sanitized(toolchain, smoke_test(toolchain))
-        else:
+        elif args.action == "bootstrap":
             report = sanitized(toolchain)
     except Exception as exc:
         report = {"ok": False, "error": str(exc), "type": type(exc).__name__}

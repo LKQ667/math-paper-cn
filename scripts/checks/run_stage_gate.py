@@ -290,7 +290,7 @@ def run_one_stage(project: Path, stage: str, state: dict) -> bool:
     write_markdown(report_dir / markdown_name, stage, results, ok)
     record = state.setdefault("stages", {}).setdefault(stage, {})
     environment = next((item for item in results if item.get("check") == "check_latex_environment"), None)
-    if environment and environment.get("ok") is True:
+    if environment and environment.get("ok") is True and environment.get("details", {}).get("source"):
         details = environment.get("details", {})
         state["latex_backend"] = {
             "source": details.get("source"),

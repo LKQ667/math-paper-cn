@@ -9,7 +9,7 @@
 
 ## Step0: 项目初始化
 
-- 先运行 `scripts/latex/latex_runtime.py doctor --project <项目根目录>`；缺少 LaTeX 时按 `references/latex-bootstrap.md` 自动自举，并通过四种指定字体和模板烟雾编译。
+- 先运行 `scripts/latex/latex_runtime.py probe --project <项目根目录>`，仅做无网络快速探测；缺少 LaTeX 时记录延后安装并继续，不在 step0 下载。step4 首次草稿编译前由 `latex_runtime.py compile` 按 `references/latex-bootstrap.md` 自动自举并直接验证实际论文编译。
 - 必须建立并确认标准目录：赛题/、文献/、data/、Q1/、Q2/、Q3/、Q4/、灵敏度分析/、数据预处理/、手绘图/、摘要/、论文/。
 - 生成或更新 AGENT.md、README.md，保证项目规则、数据文件和模块状态统一。
 - 根据实际赛题问数动态建立 Q 目录；若题目只有三问，不硬建空 `Q4/`。已存在但不适用的空目录需标注“不适用”或在最终交付前清理。
@@ -101,7 +101,7 @@
 
 ## Step5: 排版编译与最终交付
 
-- 运行 step5 阶段门禁或兼容入口 `run_all_checks.py`；只有 PDF、Word、源文件、三轮自查和全部注册检查通过，才能把项目状态写为 `completed`。
+- 运行 step5 阶段门禁或兼容入口 `run_all_checks.py`；只要求 PDF、源文件、三轮自查和全部注册检查通过即可把项目状态写为 `completed`。不得调用 Word 生成或转换流程；已有 `.docx` 不检查、不删除且不参与完成判定。
 - 默认先检查并使用技能内置模板 `assets/templates/main.tex`。进入 Step5 时先读取实际采用的模板，再决定正文、摘要、参考文献、附录和图表如何落版。
 - 先读取并对齐参考论文版式，再开始排版正文。
 - 最终论文必须补齐参考文献和附录，并与正文、摘要、关键词、图表形成统一模板体系。
@@ -123,6 +123,6 @@
 - 灵敏度分析/：参数扫描图、敏感度图、对比图
 - 手绘图/：草图、流程图、结构图、锁定模式的可追溯源与论文用图（Draw.io 的 `.drawio`/2× PNG/SVG/PDF 或 AI 的提示词/PNG）、原理图/模型图/概念图提示词；Python 数据图源脚本仍按既有规则保存
 - 摘要/：摘要与摘要图文素材
-- 论文/：LaTeX、PDF、Word 与最终排版
+- 论文/：LaTeX、PDF 与最终排版；不主动生成 Word，已有 `.docx` 保持不动且不影响流程
 - results/：唯一最终结果源 `final_results.json`
 - 检查结果/：自动检查报告 `check_report.json` 与 `check_report.md`

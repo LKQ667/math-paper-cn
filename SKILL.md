@@ -1,6 +1,6 @@
 ---
 name: math-paper-cn
-description: "Use when the user wants an end-to-end Chinese mathematical modeling workflow with Python data figures, project-locked Draw.io or AI non-data figures, automatic Windows LaTeX setup, step0-step5 hard gates, and final PDF/Word output."
+description: "Use when the user wants an end-to-end Chinese mathematical modeling workflow with Python data figures, project-locked Draw.io or AI non-data figures, automatic Windows LaTeX setup, step0-step5 hard gates, and final LaTeX/PDF output."
 ---
 
 # math-paper-cn
@@ -13,6 +13,7 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 
 - 全程中文表达，代码关键字除外；图片、图注、Excel、流程图文字必须全部中文。论文附录代码按净化规则去除普通注释，不再要求保留中文注释。
 - 严禁编造、胡编、篡改数据，严禁抄袭；所有数据、方法、结论和参考文献都必须可追溯。需要假设时必须标注依据，任何数据缺失、异常或与题目矛盾都要先报告，不得自行补齐或替换。
+- 全流程从零持续推进到格式规范的完整 LaTeX/PDF 论文，禁止中途等待确认、暂停或无界重试。同一失败原因采用同一修复策略最多连续尝试 3 次；仍失败时必须分析根因并切换安全替代方案，继续完成后续工作，禁止重复执行无状态变化的命令。门禁失败必须自动修复并重跑，但不得以 Word 生成或转换作为补救方案。
 - 数学建模图表默认达到顶刊科研绘图标准。每个项目正式做题前必须询问一次并锁定 `Draw.io 绘图` 或 `AI 全自动绘图`，同步写入 `项目状态.json` 与 `figures/manifest.json`；旧项目缺记录时补问，不得猜测或静默切换。数据相关绘图始终沿用既有 Python 链路。
 - 非数据绘图严格按 `references/drawing-pipeline.md` 执行。Draw.io 模式只自动生成流程图、问题分析流程图和技术路线图，概念类图保留 2–4 份提示词且不生图；AI 模式保留 2–4 份概念类提示词并逐份自动调用 Image Gen 生成候选图，另至少生成一张流程类图，不等待二次确认。任一必需成图、工具验证或 QA 缺失均硬阻断交付。
 - 所有 Python 绘图必须先按“任务语义 -> 图型”决策，再走本技能内置顶刊绘图链路，导出 `svg + pdf + png` 并完成中文字体、可编辑文本和论文级版式 QA；交付前必须检查标题、坐标轴、图例、注释是否乱码、丢字、方框或问号替代字符，未通过者不得入文；不得依赖外部 `Py-Nature` skill 或外部绘图模板路径。
@@ -40,7 +41,7 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 - 真实业务代码保持不变，论文附录仅使用 `scripts/prepare_appendix_code.py` 从真实 Python 脚本生成的等价净化副本；详细配置、局部变量改名边界和回归规则见 `references/appendix-code-prose-style.md`。原版与净化版未在同一环境运行通过，或结构化结果不一致时不得交付。
 - 论文标题、摘要至“七、模型评价与改进”的可见论述禁止使用“首先、其次、然后、接着”；正常论述中的 `（）`、`【】` 和裸 `[]` 每千字合计不超过 4 组。句式应自然变化，第一人称只在确有必要时少量使用，具体规则见 `references/appendix-code-prose-style.md`。
 - 本技能内置可跨电脑分发的 LaTeX 主模板 `assets/templates/main.tex`；论文内容组织、排版编译与最终交付默认以这个作为唯一主模板来源；除非用户明确要求切换模板，否则正文结构、标题层级、字号体系、摘要区、关键词、参考文献和附录都在该模板内适配，不另起炉灶。论文必须以所选主模板为基座做增量替换，禁止重新写一套普通 `article` 模板；默认不生成目录，禁止 `\tableofcontents`、`main.toc`、“目录”页、`\maketitle` 和普通 `abstract` 环境，并必须复用 `\titlefont`、`\sectiontitlefont`、`\keywordfont`、`\appendixtitlefont` 等模板命令。
-- 在 step0 运行 `scripts/latex/latex_runtime.py doctor --project <项目根目录>`。简体中文 Windows 10/11 缺少 XeLaTeX 时，自动在项目外、优先非 C 盘的 ASCII 路径准备用户级 TeX Live；不得只报告环境缺失而不尝试修复。安装、镜像、离线包、原字体与恢复规则见 `references/latex-bootstrap.md`。
+- 在 step0 只运行无网络快速探测 `scripts/latex/latex_runtime.py probe --project <项目根目录>`；缺少 XeLaTeX 时记录为延后安装并继续 step1–step3，不得在 step0 阻塞下载。step4 首次草稿编译前由 `latex_runtime.py compile` 自动准备用户级 TeX Live：复用现有环境和缓存，优先校验离线包，再对清单中的镜像各尝试一次。安装或网络失败必须写入门禁报告；同一环境条件下不得反复调用安装，修复网络、空间、权限或离线包条件后再重跑。详细规则见 `references/latex-bootstrap.md`。
 - 当信息不足时，先采用最合理假设继续推进并把假设点标记清楚；除非出现关键分歧，不要频繁追问，优先执行。
 
 ### 思考与论证纪律
@@ -63,7 +64,7 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 - Python 编程与结果分析
 - 顶刊级中文可视化
 - 项目锁定模式的中文流程图/技术路线图
-- LaTeX 论文排版、PDF 输出与 Word 转换
+- LaTeX 论文排版与 PDF 输出；工作流不主动生成、转换或交付 Word（`.docx`）文件，项目中已有的 `.docx` 保持不动且不影响门禁
 
 ## 阶段流程
 
@@ -74,18 +75,18 @@ description: "Use when the user wants an end-to-end Chinese mathematical modelin
 | step2 | 单问分析建模 | 模型选择、数学模型、结果分析、图表建议 | Q1/、Q2/、Q3/、Q4/ |
 | step3 | 代码实现 | Python 算法、顶刊图表、result*.md | Q1/、Q2/、Q3/、Q4/ |
 | step4 | 论文写作与内容组织 | 正文、摘要、图表入文、灵敏度分析 | 论文/、摘要/、灵敏度分析/、手绘图/ |
-| step5 | 排版编译与最终交付 | LaTeX、PDF、Word、参考文献、附录、门禁检查 | 论文/、检查结果/ |
+| step5 | 排版编译与最终交付 | LaTeX、PDF、参考文献、附录、门禁检查 | 论文/、检查结果/ |
 
 ## 执行顺序
 
-1. 先完成 step0，建立目录、AGENT.md、README.md、项目状态与来源清单，自动准备并烟雾编译 LaTeX 环境，通过 step0 硬门禁后继续。
+1. 先完成 step0，建立目录、AGENT.md、README.md、项目状态与来源清单，只快速探测 LaTeX 并记录可用或延后安装状态，不下载、不烟雾编译；通过 step0 硬门禁后继续。
 2. 再完成 step1，围绕真实数据做 EDA、清洗、可视化和问题重述，通过 step1 硬门禁后继续。
 3. 然后进入 step2，逐问建立模型、推导公式、明确约束和目标；先输出主线骨架，再展开详细公式、比较与结果分析，通过 step2 硬门禁后继续。
 4. 随后进入 step3，用 Python 实现算法、结果复现和高质量制图，通过 step3 硬门禁后继续。
 5. 进入 step4 前，必须按项目锁定模式至少生成 1 张技术路线图或问题分析流程图，产物落入 `手绘图/` 并写入 `figures/manifest.json`。
 6. 在 step2 到 step4 之间生成 2–4 份概念类提示词；Draw.io 模式止于提示词，AI 模式逐份自动生图并回填，提示词和成图必须一一对应。
 7. 进入 step4，统一完成论文正文、摘要、图表入文、灵敏度分析和模型评价；区分“概念解释段”和“正式论证段”，完成角标引文、选择性公式编号、重点加粗、自然文风审计和草稿编译，通过 step4 硬门禁后继续。
-8. 最后进入 step5，以项目模板或技能内置模板 `assets/templates/main.tex` 为排版基座，完成参考文献、附录、LaTeX 编译、PDF/Word 导出、三轮自查和全量回归门禁。
+8. 最后进入 step5，以项目模板或技能内置模板 `assets/templates/main.tex` 为排版基座，完成参考文献、附录、LaTeX 编译、PDF 导出、三轮自查和全量回归门禁；不调用 Word 生成或转换流程，已有 `.docx` 不检查、不删除且不阻断交付。
 
 ## 交付要求
 

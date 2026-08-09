@@ -62,7 +62,8 @@ class StageGateIntegrationTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + report_text)
             state = json.loads((project / "项目状态.json").read_text(encoding="utf-8"))
             self.assertEqual(state["stages"]["step0"]["status"], "passed")
-            self.assertTrue(state["latex_backend"]["smoke_test"]["pdf_created"])
+            self.assertEqual(state["latex_backend"]["source"], "host")
+            self.assertEqual(state["latex_backend"]["smoke_test"], {})
             self.assertTrue(report_path.exists())
 
 
