@@ -13,12 +13,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from gate_registry import STAGES, gates_for, validate_registry
+from competition import load_profile
 
 
 CHECK_DIR = Path(__file__).resolve().parent
 LATEX_RUNNER = CHECK_DIR.parent / "latex" / "latex_runtime.py"
 STATE_FILE = "项目状态.json"
-CONTRACT_VERSION = 3
+CONTRACT_VERSION = 4
 LAUNCHER_DIR = Path("scripts") / "checks"
 ATTESTATION_FILE = Path("检查结果") / "delivery_attestation.json"
 LAUNCHERS = {
@@ -27,13 +28,27 @@ LAUNCHERS = {
     "verify_delivery.py": ["--verify-delivery"],
 }
 IGNORED_PARTS = {".git", ".venv", "__pycache__", "node_modules", "检查结果"}
+TRACKED_CHECK_EVIDENCE = {
+    "检查结果/dual_output_chain.json",
+    "检查结果/dual_output_report.json",
+    "检查结果/visual_qa.json",
+    "检查结果/abstract_layout.json",
+    "检查结果/ai_use_log.json",
+}
 STAGE_PATTERNS = {
-    "step0": ("README.md", "AGENT.md", "data/source_map.md", "文献/source_map.md", "figures/manifest.json"),
-    "step1": ("数据预处理/**/*", "data/**/*"),
-    "step2": ("Q*/README.md", "Q*/model*.md", "Q*/模型*.md"),
+    "step0": ("competition_profile.json", "README.md", "AGENT.md", "data/source_map.md", "文献/source_map.md", "figures/manifest.json"),
+    "step1": ("input_audit/**/*", "数据预处理/**/*", "data/**/*"),
+    "step2": ("Q*/README.md", "Q*/model*.md", "Q*/模型*.md", "Q*/model_card.json"),
     "step3": ("Q*/*.py", "Q*/result.md", "Q*/figures/**/*", "results/**/*", "figures/**/*", "手绘图/**/*"),
-    "step4": ("论文/main.tex", "摘要/**/*", "灵敏度分析/**/*"),
-    "step5": ("论文/**/*", "检查结果/三轮自查.md"),
+    "step4": ("论文/main.tex", "论文/paper.md", "摘要/**/*", "灵敏度分析/**/*", "reviews/**/*"),
+    "step5": (
+        "论文/**/*",
+        "检查结果/dual_output_chain.json",
+        "检查结果/dual_output_report.json",
+        "检查结果/visual_qa.json",
+        "检查结果/abstract_layout.json",
+        "检查结果/ai_use_log.json",
+    ),
 }
 
 
@@ -83,7 +98,7 @@ def launcher_source(default_args: list[str]) -> str:
     return (
         "#!/usr/bin/env python\n"
         "# -*- coding: utf-8 -*-\n"
-        '"""由 math-paper-cn 自动生成；不要改写或复制门禁逻辑。"""\n'
+        '"""由 math-modeling-cn-personal 自动生成；不要改写或复制门禁逻辑。"""\n'
         "import hashlib\n"
         "from pathlib import Path\n"
         "import subprocess\n"
@@ -91,12 +106,12 @@ def launcher_source(default_args: list[str]) -> str:
         f"EXPECTED_SHA256 = {runner_hash!r}\n"
         f"DEFAULT_ARGS = {default_args!r}\n\n"
         "candidates = (\n"
+        "    Path.home() / '.codex' / 'skills' / 'math-modeling-cn-personal' / 'scripts' / 'checks' / 'run_stage_gate.py',\n"
         "    Path.home() / '.codex' / 'skills' / 'math-paper-cn' / 'scripts' / 'checks' / 'run_stage_gate.py',\n"
-        "    Path.home() / '.trae-cn' / 'skills' / 'math-paper-cn' / 'scripts' / 'checks' / 'run_stage_gate.py',\n"
         ")\n"
         "RUNNER = next((path for path in candidates if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == EXPECTED_SHA256), None)\n"
         "if RUNNER is None:\n"
-        "    raise SystemExit('门禁源缺失或版本已变化，请从当前 math-paper-cn Skill 重新运行 --init。')\n"
+        "    raise SystemExit('门禁源缺失或版本已变化，请从当前 math-modeling-cn-personal Skill 重新运行 --init。')\n"
         "args = [sys.executable, str(RUNNER), *DEFAULT_ARGS, *sys.argv[1:]]\n"
         "raise SystemExit(subprocess.call(args))\n"
     )
@@ -139,6 +154,10 @@ def initialize_contract(project: Path, state: dict) -> None:
 
 def migrate_state(project: Path, state: dict) -> None:
     """仅从已有产物补齐可确定的兼容字段，不猜测用户选择。"""
+    profile, profile_errors = load_profile(project)
+    configured_count = profile.get("problem", {}).get("question_count") if not profile_errors else None
+    if isinstance(configured_count, int) and configured_count > 0:
+        state["question_count"] = configured_count
     if not isinstance(state.get("question_count"), int):
         numbers = []
         for path in project.glob("Q[0-9]*"):
@@ -164,7 +183,13 @@ def artifact_paths(project: Path, stage: str) -> list[Path]:
     paths: set[Path] = set()
     for pattern in STAGE_PATTERNS[stage]:
         for path in project.glob(pattern):
-            if not path.is_file() or any(part in IGNORED_PARTS for part in path.parts):
+            if not path.is_file():
+                continue
+            relative = path.relative_to(project).as_posix()
+            ignored = set(path.relative_to(project).parts) & IGNORED_PARTS
+            if ignored - {"检查结果"}:
+                continue
+            if "检查结果" in ignored and relative not in TRACKED_CHECK_EVIDENCE:
                 continue
             paths.add(path)
     return sorted(paths, key=lambda item: item.as_posix())
@@ -211,9 +236,20 @@ def read_check_report(output: Path, script: str, proc: subprocess.CompletedProce
 
 
 def compile_paper(project: Path, output: Path) -> dict:
-    tex = project / "论文" / "main.tex"
+    profile, profile_errors = load_profile(project)
+    if profile_errors:
+        return {"check": "compile_paper", "ok": False, "errors": profile_errors}
+    mode = profile["output"]["mode"]
+    if mode == "docx_pdf":
+        return {
+            "check": "compile_paper",
+            "ok": True,
+            "errors": [],
+            "details": {"skipped": True, "reason": "docx_pdf 模式在 step5 由 Word 同源导出链验证"},
+        }
+    tex = project / profile["output"]["tex_path"]
     if not tex.exists():
-        return {"check": "compile_paper", "ok": False, "errors": ["缺少论文/main.tex，无法执行阶段编译"]}
+        return {"check": "compile_paper", "ok": False, "errors": [f"缺少 {profile['output']['tex_path']}，无法执行阶段编译"]}
     proc = subprocess.run(
         [
             sys.executable,
@@ -468,7 +504,7 @@ def run_through(project: Path, target: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="运行 math-paper-cn 逐阶段硬门禁")
+    parser = argparse.ArgumentParser(description="运行 math-modeling-cn-personal 逐阶段硬门禁")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--stage", choices=STAGES, help="运行至指定阶段")
     group.add_argument("--through", choices=STAGES, help="运行至指定阶段")

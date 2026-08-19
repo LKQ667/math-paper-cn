@@ -45,6 +45,16 @@ class StageGateStateTests(unittest.TestCase):
             (report / "step0_gate.json").write_text("{}", encoding="utf-8")
             self.assertEqual(before, fingerprint(project, "step0"))
 
+    def test_ai_use_log_is_tracked_as_delivery_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            evidence = project / "检查结果" / "ai_use_log.json"
+            evidence.parent.mkdir()
+            evidence.write_text('{"entries": [1]}', encoding="utf-8")
+            before = fingerprint(project, "step5")
+            evidence.write_text('{"entries": [2]}', encoding="utf-8")
+            self.assertNotEqual(before, fingerprint(project, "step5"))
+
     def test_stale_stage_invalidates_downstream(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
@@ -138,8 +148,8 @@ class StageGateStateTests(unittest.TestCase):
             for name in ("run_stage_gate.py", "run_all_checks.py", "verify_delivery.py"):
                 self.assertTrue((project / "scripts" / "checks" / name).is_file())
             state = __import__("json").loads((project / "项目状态.json").read_text(encoding="utf-8"))
-            self.assertEqual(state["workflow_version"], 3)
-            self.assertEqual(state["gate_contract"]["version"], 3)
+            self.assertEqual(state["workflow_version"], 4)
+            self.assertEqual(state["gate_contract"]["version"], 4)
 
     def test_delivery_verification_rejects_missing_proof(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()):

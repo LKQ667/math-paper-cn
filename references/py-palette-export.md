@@ -5,7 +5,7 @@
 - `nature-figure` 的 Nature 风格 palette 与统一家族策略
 - `figures4papers` 的蓝/绿/红/中性语义映射
 - Nature 官方可访问性要求
-- 10 篇 Nature 系论文、`F:\Py-Nature skills\顶刊论文\蒸馏学习\round-01` 到 `round-10` 的截图蒸馏结论
+- 多篇 Nature 系论文截图的本地蒸馏结论；运行时不依赖原始截图路径
 - `PaperGallery` 的图型分类与版式展示方式，仅作为截图整理和图型命名参考
 
 ## 主调色板

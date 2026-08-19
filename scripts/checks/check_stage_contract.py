@@ -9,11 +9,9 @@ import hashlib
 from pathlib import Path
 
 from common import project_arg, read_text, write_report
+from competition import load_profile
 from gate_registry import STAGES, gates_for
 from run_stage_gate import CONTRACT_VERSION, fingerprint, safe_project_path
-
-
-MODEL_TOKENS = ("目标", "输入", "假设", "变量", "公式", "约束", "方法", "验证")
 
 
 def sha256(path: Path) -> str:
@@ -103,44 +101,32 @@ def check_step0(project: Path, state: dict, errors: list[str]) -> None:
         (
             "README.md",
             "AGENT.md",
+            "competition_profile.json",
             "data/source_map.md",
             "文献/source_map.md",
             "figures/manifest.json",
         ),
         errors,
     )
-    if state.get("drawing_mode") not in {"drawio", "ai"}:
-        errors.append("项目状态缺少有效 drawing_mode")
-    if state.get("drawing_mode_locked") is not True or state.get("drawing_mode_confirmed") is not True:
-        errors.append("绘图模式必须已确认并锁定")
-    if not isinstance(state.get("question_count"), int) or state.get("question_count", 0) < 1:
-        errors.append("项目状态必须记录正整数 question_count")
+    profile, profile_errors = load_profile(project)
+    errors.extend(profile_errors)
+    count = profile.get("problem", {}).get("question_count")
+    if isinstance(count, int) and state.get("question_count") != count:
+        errors.append("项目状态 question_count 必须与 competition_profile.json 一致")
 
 
 def check_step1(project: Path, state: dict, errors: list[str]) -> None:
-    require_paths(project, ("数据预处理/README.md",), errors)
-    data_mode = state.get("data_mode")
-    if data_mode not in {"data", "none"}:
-        errors.append("项目状态必须记录 data_mode=data 或 data_mode=none")
-        return
-    readme = project / "数据预处理" / "README.md"
-    text = read_text(readme) if readme.exists() else ""
-    for token in ("原始输入", "处理规则", "EDA", "输出", "结论"):
-        if token not in text:
-            errors.append(f"数据预处理/README.md 缺少栏目: {token}")
-    if data_mode == "data":
-        scripts = list((project / "数据预处理").rglob("*.py")) + list((project / "data").glob("*.py"))
-        derived = [
-            path
-            for path in (project / "data").rglob("*")
-            if path.is_file() and path.name != "source_map.md"
-        ]
-        if not scripts:
-            errors.append("数据型赛题缺少可运行的预处理脚本")
-        if not derived:
-            errors.append("数据型赛题缺少清洗或派生数据产物")
-    elif "无数据依据" not in text:
-        errors.append("无数据型赛题必须在数据预处理说明中记录“无数据依据”")
+    require_paths(
+        project,
+        (
+            "input_audit/file_manifest.json",
+            "input_audit/problem_spec.json",
+            "input_audit/data_dictionary.json",
+            "input_audit/data_quality.md",
+            "input_audit/rule_sources.md",
+        ),
+        errors,
+    )
 
 
 def check_step2(project: Path, state: dict, errors: list[str]) -> None:
@@ -148,14 +134,11 @@ def check_step2(project: Path, state: dict, errors: list[str]) -> None:
     if not isinstance(count, int) or count < 1:
         return
     for index in range(1, count + 1):
-        readme = project / f"Q{index}" / "README.md"
-        if not readme.exists():
-            errors.append(f"Q{index} 缺少 README.md")
-            continue
-        text = read_text(readme)
-        for token in MODEL_TOKENS:
-            if token not in text:
-                errors.append(f"Q{index}/README.md 缺少建模设计栏目: {token}")
+        card = project / f"Q{index}" / "model_card.json"
+        if not card.exists():
+            errors.append(f"Q{index} 缺少 model_card.json")
+        elif not read_text(card).strip():
+            errors.append(f"Q{index}/model_card.json 为空")
 
 
 def check_step3(project: Path, errors: list[str]) -> None:
@@ -172,13 +155,30 @@ def check_step3(project: Path, errors: list[str]) -> None:
 
 
 def check_step4(project: Path, errors: list[str]) -> None:
-    require_paths(project, ("论文/main.tex",), errors)
+    profile, profile_errors = load_profile(project)
+    errors.extend(profile_errors)
+    mode = profile.get("output", {}).get("mode")
+    if mode == "docx_pdf":
+        require_paths(project, ("论文/paper.md",), errors)
+    elif mode in {"latex_pdf", "dual"}:
+        tex_path = profile.get("output", {}).get("tex_path")
+        if isinstance(tex_path, str):
+            require_paths(project, (tex_path,), errors)
 
 
 def check_step5(project: Path, errors: list[str]) -> None:
-    paper = project / "论文"
-    if not list(paper.glob("*.pdf")):
-        errors.append("step5 缺少最终 PDF")
+    profile, profile_errors = load_profile(project)
+    errors.extend(profile_errors)
+    output = profile.get("output", {})
+    required = ["pdf_path"]
+    if output.get("mode") in {"docx_pdf", "dual"}:
+        required.append("docx_path")
+    if output.get("mode") in {"latex_pdf", "dual"}:
+        required.append("tex_path")
+    for key in required:
+        value = output.get(key)
+        if not isinstance(value, str) or not (project / value).is_file():
+            errors.append(f"step5 缺少配置输出: {key}")
 
 
 def main() -> int:

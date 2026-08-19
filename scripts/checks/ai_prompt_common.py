@@ -25,7 +25,6 @@ NO_COPY_TOKENS = (
     "只借鉴形式，不复制具体内容、数据、标签、结论",
     "不复制具体内容、数据、标签、结论",
 )
-FORBIDDEN_EXTERNAL_PICTURE_PATHS = ("F:\\AI-Draw skills\\pictures",)
 
 
 def is_prompt_file(path: Path) -> bool:

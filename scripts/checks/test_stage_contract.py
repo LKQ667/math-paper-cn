@@ -18,6 +18,14 @@ class StageContractTests(unittest.TestCase):
         for relative, content in {
             "README.md": "项目",
             "AGENT.md": "规则",
+            "competition_profile.json": json.dumps({
+                "schema_version": 1,
+                "competition": {},
+                "problem": {"question_count": 1, "input_files": []},
+                "output": {"mode": "docx_pdf", "canonical_source": "docx", "required_files": ["docx", "pdf"], "docx_path": "论文/论文.docx", "pdf_path": "论文/论文.pdf", "tex_path": None},
+                "paper": {"page_min": None, "page_max": None, "abstract_min_chars": None, "abstract_max_chars": None, "figure_min": None, "figure_max": None, "required_sections": [], "forbidden_sections": []},
+                "ai_policy": {"allowed": None, "disclosure_required": None, "prohibited_uses": []},
+            }, ensure_ascii=False),
             "data/source_map.md": "https://example.com/data",
             "文献/source_map.md": "https://example.com/paper",
             "figures/manifest.json": "{}",
@@ -26,9 +34,6 @@ class StageContractTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
         return {
-            "drawing_mode": "drawio",
-            "drawing_mode_locked": True,
-            "drawing_mode_confirmed": True,
             "question_count": 1,
             "data_mode": "none",
         }
@@ -45,12 +50,16 @@ class StageContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             state = self.create_base(project)
-            readme = project / "数据预处理" / "README.md"
-            readme.parent.mkdir()
-            readme.write_text(
-                "原始输入\n处理规则\nEDA\n输出\n结论\n无数据依据：赛题为纯理论推导。",
-                encoding="utf-8",
-            )
+            for relative, content in {
+                "input_audit/file_manifest.json": "{}",
+                "input_audit/problem_spec.json": "{}",
+                "input_audit/data_dictionary.json": "{}",
+                "input_audit/data_quality.md": "结论\n证据",
+                "input_audit/rule_sources.md": "规则",
+            }.items():
+                path = project / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
             errors: list[str] = []
             check_step1(project, state, errors)
             self.assertEqual(errors, [])
@@ -60,9 +69,9 @@ class StageContractTests(unittest.TestCase):
             project = Path(tmp)
             state = {"question_count": 2}
             for index in (1, 2):
-                readme = project / f"Q{index}" / "README.md"
+                readme = project / f"Q{index}" / "model_card.json"
                 readme.parent.mkdir()
-                readme.write_text("\n".join(("目标", "输入", "假设", "变量", "公式", "约束", "方法", "验证")), encoding="utf-8")
+                readme.write_text("{}", encoding="utf-8")
             errors: list[str] = []
             check_step2(project, state, errors)
             self.assertEqual(errors, [])
